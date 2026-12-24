@@ -1,0 +1,24 @@
+# Django framework
+Django>=6.1,<6.2
+djangorestframework>=3.16,<4.0
+
+# Local database
+mysqlclient>=2.2
+
+# Cloud PostgreSQL database
+psycopg[binary]>=3.1.12,<4.0
+dj-database-url>=2.3,<4.0
+
+# Production server
+gunicorn>=23.0
+
+# Static files
+whitenoise>=6.8
+
+# Environment variables
+python-dotenv>=1.0
+
+# Resume and image processing
+pypdf>=5.0
+Pillow>=11.0
+

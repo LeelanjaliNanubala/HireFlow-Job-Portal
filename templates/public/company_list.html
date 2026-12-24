@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{% if sector == 'it' %}IT companies{% else %}Non-IT companies{% endif %}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="hf-page-header"><h1>Companies hiring on HireFlow</h1><p class="text-muted mb-0">Verified companies, grouped by type.</p></div>
+  <ul class="nav nav-pills hf-subnav mb-3">
+    <li class="nav-item"><a class="nav-link {% if sector == 'it' %}active{% endif %}" href="{% url 'companies:it' %}"><i class="bi bi-cpu"></i> IT companies ({{ it_total }})</a></li>
+    <li class="nav-item"><a class="nav-link {% if sector == 'non_it' %}active{% endif %}" href="{% url 'companies:non_it' %}"><i class="bi bi-building"></i> Non-IT companies ({{ non_it_total }})</a></li>
+  </ul>
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by company name or industry" aria-label="Search companies"></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary" type="submit" data-no-loading>Search</button></div>
+  </form>
+  <div class="row g-3">
+    {% for company in page_obj %}
+      <div class="col-md-6 col-lg-4"><div class="hf-card hf-job-card"><div class="hf-card-body d-flex flex-column h-100">
+        <div class="d-flex gap-3 mb-2">
+          <div class="hf-avatar">{{ company.name|first|upper }}</div>
+          <div>
+            <h2 class="h6 mb-0">{{ company.name }} <i class="bi bi-patch-check-fill text-primary" title="Verified company"></i></h2>
+            <div class="hf-meta">{{ company.industry|default:"Industry not listed" }}{% if company.location %} &middot; {{ company.location }}{% endif %}</div>
+          </div>
+        </div>
+        {% if sector == 'non_it' and not company.sector %}<div class="mb-2"><span class="badge bg-light text-dark border">Type not set yet</span></div>{% endif %}
+        <p class="small text-muted mb-3">{{ company.description|truncatewords:25|default:"No description added yet." }}</p>
+        <div class="mt-auto d-flex justify-content-between align-items-center">
+          <span class="badge {% if company.open_job_count %}bg-success{% else %}bg-secondary{% endif %}">{{ company.open_job_count }} open job{{ company.open_job_count|pluralize }}</span>
+          <div class="d-flex gap-1">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'companies:detail' company.pk %}">Details</a>
+            {% if company.open_job_count %}<a class="btn btn-sm btn-primary" href="{% url 'companies:detail' company.pk %}#jobs">View jobs</a>{% endif %}
+          </div>
+        </div>
+      </div></div></div>
+    {% empty %}
+      <div class="col-12 hf-card">{% include "partials/empty_state.html" with icon="building" title="No companies found" text="No verified companies in this section yet." %}</div>
+    {% endfor %}
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% load hf_extras %}
+<div class="hf-card mb-4"><div class="hf-card-body text-center">
+  <div class="mb-3">{% avatar user 96 %}</div>
+  <h2 class="h6">Profile picture</h2>
+  <form method="post" action="{% url 'accounts:picture_update' %}" enctype="multipart/form-data" class="mb-2">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input class="form-control form-control-sm mb-2" type="file" name="picture" accept="image/png,image/jpeg,image/webp" required aria-label="Choose a picture">
+    <button type="submit" class="btn btn-primary btn-sm w-100" data-loading-text="Uploading...">{% if user.profile_picture %}Change picture{% else %}Upload picture{% endif %}</button>
+  </form>
+  {% if user.profile_picture %}
+    <form method="post" action="{% url 'accounts:picture_remove' %}" data-confirm="Remove your profile picture?">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn btn-outline-danger btn-sm w-100" data-no-loading>Remove picture</button>
+    </form>
+  {% endif %}
+  <p class="hf-meta mt-2 mb-0">JPG, PNG or WebP, up to 2 MB. Only you can see your picture.</p>
+</div></div>

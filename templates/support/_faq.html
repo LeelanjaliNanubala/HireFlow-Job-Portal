@@ -1,0 +1,13 @@
+<h2 class="h5 mt-4 mb-3"><i class="bi bi-{{ icon }} text-primary"></i> {{ title }}</h2>
+<div class="accordion" id="faq-{{ group_id }}">
+  {% for item in items %}
+    <div class="accordion-item">
+      <h3 class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-{{ group_id }}-{{ forloop.counter }}" aria-expanded="false" aria-controls="faq-{{ group_id }}-{{ forloop.counter }}">{{ item.0 }}</button>
+      </h3>
+      <div id="faq-{{ group_id }}-{{ forloop.counter }}" class="accordion-collapse collapse" data-bs-parent="#faq-{{ group_id }}">
+        <div class="accordion-body">{{ item.1 }}</div>
+      </div>
+    </div>
+  {% endfor %}
+</div>

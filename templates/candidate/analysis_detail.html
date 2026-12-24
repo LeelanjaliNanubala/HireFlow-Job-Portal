@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Analysis report{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <a class="small text-decoration-none" href="{% url 'insights:analyzer' %}">&larr; Resume analyzer</a>
+  <div class="hf-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div><h1>{{ analysis.job_title }}</h1>
+      <div class="text-muted">Resume: {{ analysis.resume.original_name }} &middot; analysed {{ analysis.created_at|date:"d M Y, H:i" }}</div></div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-primary" href="{% url 'insights:analyzer' %}">Analyze another job</a>
+      <form method="post" action="{% url 'insights:analysis_delete' analysis.pk %}" data-confirm="Delete this analysis?">{% csrf_token %}<button class="btn btn-outline-danger" type="submit" data-no-loading>Delete</button></form>
+    </div>
+  </div>
+
+  <div class="alert alert-info small"><i class="bi bi-info-circle"></i> This is an explainable estimate based on keywords and structure. It is not an AI verdict and does not guarantee that any employer's system will select you.</div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="hf-card text-center"><div class="hf-card-body">
+        <div class="d-flex justify-content-center mb-3"><div class="hf-score-ring" style="--score: {{ result.score }}"><span>{{ result.score }}</span></div></div>
+        <h2 class="h5 mb-1">{{ result.label }}</h2><div class="hf-meta">ATS-style match score out of 100</div>
+        <hr>
+        {% for part in result.components %}
+          <div class="text-start mb-3">
+            <div class="d-flex justify-content-between small"><strong>{{ part.label }}</strong><span>{{ part.earned }} / {{ part.max }}</span></div>
+            <div class="progress" style="height:8px" role="progressbar"><div class="progress-bar" style="width: {% widthratio part.earned part.max 100 %}%"></div></div>
+            <div class="hf-meta">{{ part.detail }}</div>
+          </div>
+        {% endfor %}
+        <p class="hf-meta mb-0">Parts that cannot be measured are left out and the points are rescaled to 100.</p>
+      </div></div>
+    </div>
+    <div class="col-lg-8">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6"><div class="hf-card h-100"><div class="hf-card-header"><i class="bi bi-check-circle text-success"></i> Matching skills</div><div class="hf-card-body">
+          {% for name in result.matched %}<span class="hf-chip">{{ name }}</span>{% empty %}<span class="hf-meta">None of the required skills were found.</span>{% endfor %}
+          {% if result.optional_matched %}<div class="hf-meta mt-2">Nice-to-have found:</div>{% for name in result.optional_matched %}<span class="hf-chip">{{ name }}</span>{% endfor %}{% endif %}
+        </div></div></div>
+        <div class="col-md-6"><div class="hf-card h-100"><div class="hf-card-header"><i class="bi bi-exclamation-circle text-danger"></i> Missing or weak skills</div><div class="hf-card-body">
+          {% for name in result.missing %}<span class="hf-chip" style="background:#fee2e2;color:#991b1b">{{ name }}</span>{% empty %}<span class="hf-meta">You show all required skills.</span>{% endfor %}
+          {% if result.optional_missing %}<div class="hf-meta mt-2">Nice-to-have not found:</div>{% for name in result.optional_missing %}<span class="hf-chip">{{ name }}</span>{% endfor %}{% endif %}
+        </div></div></div>
+      </div>
+      {% if result.keywords_found or result.keywords_missing %}
+      <div class="hf-card mb-3"><div class="hf-card-header">Keywords from the job text</div><div class="hf-card-body">
+        <div class="mb-2"><span class="hf-skill-ok fw-semibold">In your resume:</span> {% for word in result.keywords_found %}<span class="hf-chip">{{ word }}</span>{% empty %}<span class="hf-meta">none</span>{% endfor %}</div>
+        <div><span class="hf-skill-miss fw-semibold">Not found:</span> {% for word in result.keywords_missing %}<span class="hf-chip">{{ word }}</span>{% empty %}<span class="hf-meta">none</span>{% endfor %}</div>
+      </div></div>
+      {% endif %}
+      <div class="hf-card mb-3"><div class="hf-card-header"><i class="bi bi-lightbulb text-warning"></i> Suggestions to improve</div>
+        <ul class="list-group list-group-flush">{% for tip in result.suggestions %}<li class="list-group-item">{{ tip }}</li>{% endfor %}</ul></div>
+      <div class="hf-card"><div class="hf-card-header">What we detected in your resume</div><div class="hf-card-body small">
+        <p class="mb-2"><strong>Name:</strong> {{ result.parsed.name|default:"not detected" }} &middot; <strong>Email:</strong> {{ result.parsed.email|default:"not found" }} &middot; <strong>Phone:</strong> {{ result.parsed.phone|default:"not found" }}</p>
+        <p class="mb-2"><strong>Skills found:</strong> {% for name in result.parsed.skills %}<span class="hf-chip">{{ name }}</span>{% empty %}none{% endfor %}</p>
+        {% for label, section in sections %}
+          <p class="mb-1"><strong>{{ label }}:</strong> {% if section.found %}<span class="hf-skill-ok">found</span> ({{ section.count }} line{{ section.count|pluralize }}){% else %}<span class="hf-skill-miss">not found</span>{% endif %}</p>
+          {% if section.found and section.preview %}<ul class="text-muted mb-2">{% for line in section.preview %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+        {% endfor %}
+        <p class="hf-meta mb-0">Contact details are shown partly hidden. HireFlow does not keep your full resume text, and only you can see this report.</p>
+      </div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

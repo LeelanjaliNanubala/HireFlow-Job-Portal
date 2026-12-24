@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Help Center{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 900px">
+  <div class="hf-page-header"><h1>Help Center</h1><p class="text-muted mb-0">Answers to common questions. Can't find yours? <a href="{% url 'support:contact' %}">Contact us</a>.</p></div>
+
+  {% include "support/_faq.html" with group_id="cand" title="For candidates" icon="person" items=candidate_faqs %}
+  {% include "support/_faq.html" with group_id="rec" title="For recruiters" icon="briefcase" items=recruiter_faqs %}
+  {% include "support/_faq.html" with group_id="acc" title="Account and login" icon="key" items=account_faqs %}
+  {% include "support/_faq.html" with group_id="app" title="Job applications" icon="send" items=application_faqs %}
+  {% include "support/_faq.html" with group_id="res" title="Resumes" icon="file-earmark-text" items=resume_faqs %}
+  {% include "support/_faq.html" with group_id="not" title="Notifications" icon="bell" items=notification_faqs %}
+</div>
+{% endblock %}

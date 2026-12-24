@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load hf_extras %}
+{% block title %}Career guidance{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="hf-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div><h1>Career guidance</h1><p class="text-muted mb-0">Entry-level roles that fit the skills and interests you have told us about.</p></div>
+    <a class="btn btn-primary" href="{% url 'insights:career_preferences' %}"><i class="bi bi-sliders"></i> Update my interests</a>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-5"><div class="hf-card h-100"><div class="hf-card-header">Your information</div><div class="hf-card-body small">
+      <p class="mb-2"><strong>Education:</strong> {% for e in education %}{{ e.degree }}{% if e.field_of_study %} ({{ e.field_of_study }}){% endif %}{% if not forloop.last %}; {% endif %}{% empty %}<a href="{% url 'candidates:education' %}">add your education</a>{% endfor %}</p>
+      <p class="mb-2"><strong>Level:</strong> {% if preference %}{{ preference.get_experience_level_display }}{% else %}not set{% endif %}</p>
+      <p class="mb-2"><strong>Interests:</strong> {% if preference and preference.interests %}{{ preference.interest_labels|join:", " }}{% else %}none selected yet{% endif %}</p>
+      <p class="mb-2"><strong>Skills used:</strong>
+        {% for name in sources.all %}<span class="hf-chip">{{ name }}</span>{% empty %}<a href="{% url 'candidates:skills' %}">add your skills</a>{% endfor %}</p>
+      <p class="hf-meta mb-0">Skills come from your profile{% if sources.resume %}, your default PDF resume{% endif %}{% if sources.projects %} and your projects{% endif %}. Nothing is invented.</p>
+    </div></div></div>
+    <div class="col-lg-7"><div class="hf-card h-100"><div class="hf-card-header">How to read this</div><div class="hf-card-body small">
+      <p class="mb-2">"Match" = 70% your skills against the role's core skills + 10% nice-to-have skills + 20% if you chose the area or role as an interest.</p>
+      <p class="mb-0 text-muted">This is general guidance for fresh graduates. It does not promise a job, a salary or an interview.</p>
+    </div></div></div>
+  </div>
+
+  {% if not recommendations %}
+    <div class="hf-card"><div class="hf-card-body">
+      {% include "partials/empty_state.html" with icon="compass" title="Tell us about yourself to get suggestions" text="Add your skills and choose the areas that interest you." %}
+      <div class="text-center d-flex gap-2 justify-content-center"><a class="btn btn-primary" href="{% url 'insights:career_preferences' %}">Choose my interests</a>
+        <a class="btn btn-outline-primary" href="{% url 'candidates:skills' %}">Add skills</a></div>
+    </div></div>
+  {% endif %}
+
+  <div class="accordion" id="roles">
+    {% for item in recommendations %}
+    <div class="accordion-item">
+      <h2 class="accordion-header">
+        <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#role-{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
+          <span class="me-3 fw-semibold">{{ item.role.title }}</span><span class="badge bg-primary me-2">{{ item.fit }}% match</span>
+          <span class="small text-muted d-none d-md-inline">{{ item.role.summary }}</span>
+        </button>
+      </h2>
+      <div id="role-{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#roles">
+        <div class="accordion-body">
+          <p>{{ item.role.summary }}</p>
+          <h3 class="h6">Why it may suit you</h3>
+          <ul>{% for reason in item.reasons %}<li>{{ reason }}</li>{% empty %}<li>This role is shown because it is related to your interests.</li>{% endfor %}</ul>
+          <div class="row g-3">
+            <div class="col-md-4"><h3 class="h6">Core skills</h3>
+              {% for name in item.have_required %}<span class="hf-chip">{{ name }} &#10003;</span>{% endfor %}
+              {% for name in item.missing_required %}<span class="hf-chip" style="background:#fee2e2;color:#991b1b">{{ name }}</span>{% endfor %}</div>
+            <div class="col-md-4"><h3 class="h6">Nice to have</h3>
+              {% for name in item.have_nice %}<span class="hf-chip">{{ name }} &#10003;</span>{% endfor %}
+              {% for name in item.missing_nice %}<span class="hf-chip" style="background:#f1f5f9;color:#475569">{{ name }}</span>{% endfor %}</div>
+            <div class="col-md-4"><h3 class="h6">Skill gap</h3>
+              {% if item.missing_required %}<span class="small">Learn first: {{ item.missing_required|join:", " }}</span>{% else %}<span class="small hf-skill-ok">You list all core skills. Build projects next.</span>{% endif %}</div>
+          </div>
+          <div class="row g-3 mt-1">
+            <div class="col-md-6"><h3 class="h6">What to learn</h3><ul class="small">{% for topic in item.role.learn %}<li>{{ topic }}</li>{% endfor %}</ul></div>
+            <div class="col-md-6"><h3 class="h6">Project ideas</h3><ul class="small">{% for project in item.role.projects %}<li>{{ project }}</li>{% endfor %}</ul></div>
+          </div>
+          <h3 class="h6">Suggested roadmap</h3>
+          <ol class="small">{% for step in item.role.roadmap %}<li>{{ step }}</li>{% endfor %}</ol>
+          <h3 class="h6">Open HireFlow jobs that look related</h3>
+          {% for job in item.jobs %}
+            <a class="d-block text-decoration-none mb-1" href="{% url 'jobs:detail' job.pk %}"><i class="bi bi-briefcase"></i> {{ job.title }} <span class="text-muted">- {{ job.company.name }}, {{ job.location }}</span></a>
+          {% empty %}<p class="hf-meta mb-0">No related jobs are open right now. <a href="{% url 'jobs:list' %}">Browse all jobs</a>.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

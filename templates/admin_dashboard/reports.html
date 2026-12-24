@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load hf_extras %}
+{% block title %}Suspicious job review{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="hf-page-header"><h1>Suspicious job review</h1></div>
+  {% include "admin_dashboard/_nav.html" %}
+  <div class="alert alert-info small">Automated indicators are <strong>not proof of fraud</strong>. Many honest jobs trigger a weak indicator. Nothing is hidden or closed automatically: you make the final decision, and every action is written to the audit log.</div>
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link {% if tab == 'reported' %}active{% endif %}" href="?tab=reported">Reported by candidates</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'scan' %}active{% endif %}" href="?tab=scan">Automated scan (medium / high)</a></li>
+  </ul>
+
+  {% if tab == 'reported' %}
+    {% for job in page_obj %}
+      <div class="hf-card mb-3"><div class="hf-card-body">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <div><h2 class="h6 mb-0"><a class="text-decoration-none" href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></h2>
+            <div class="hf-meta">{{ job.company.name }} &middot; {{ job.get_status_display }}{% if job.is_hidden_by_admin %} &middot; <span class="text-danger">hidden</span>{% endif %}</div></div>
+          <div><span class="badge bg-danger me-1">{{ job.open_reports }} open report{{ job.open_reports|pluralize }}</span>
+            <span class="badge {% if job.assessment.level == 'high' %}bg-danger{% elif job.assessment.level == 'medium' %}bg-warning text-dark{% else %}bg-success{% endif %}">Automated indicator: {{ job.assessment.level|title }} ({{ job.assessment.score }})</span></div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-lg-6"><h3 class="h6">Reasons given</h3>
+            {% for label, count in job.category_counts.items %}<span class="hf-chip">{{ label }}: {{ count }}</span>{% endfor %}
+            <ul class="small mt-2 mb-0">{% for report in job.open_report_list %}<li>{{ report.reporter.full_name|default:report.reporter.email }}, {{ report.created_at|date:"d M Y" }}{% if report.details %}: {{ report.details }}{% endif %}</li>{% endfor %}</ul></div>
+          <div class="col-lg-6"><h3 class="h6">Automated indicators</h3>
+            {% for item in job.assessment.indicators %}<div class="small"><i class="bi bi-dot"></i><strong>{{ item.label }}</strong> (+{{ item.weight }}): {{ item.detail }}</div>
+            {% empty %}<div class="small text-muted">No automated indicators were found.</div>{% endfor %}</div>
+        </div>
+        <form method="post" action="{% url 'analytics:admin_report_review' job.pk %}" class="mt-3" data-confirm="Apply this decision to all open reports of this job?">{% csrf_token %}
+          <input class="form-control form-control-sm mb-2" name="note" maxlength="500" placeholder="Note for the audit log (shown as the reason if you hide the job)">
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-sm btn-outline-secondary" name="action" value="dismiss" type="submit" data-no-loading>Dismiss reports</button>
+            <button class="btn btn-sm btn-warning" name="action" value="hide" type="submit" data-no-loading>Hide job</button>
+            <button class="btn btn-sm btn-danger" name="action" value="close" type="submit" data-no-loading>Close job</button>
+          </div>
+        </form>
+      </div></div>
+    {% empty %}
+      <div class="hf-card">{% include "partials/empty_state.html" with icon="shield-check" title="No open reports" text="Reported jobs will appear here." %}</div>
+    {% endfor %}
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <div class="hf-card"><div class="table-responsive"><table class="table hf-table">
+      <thead><tr><th>Job</th><th>Indicator</th><th>Why</th><th>Open reports</th></tr></thead><tbody>
+      {% for item in scanned %}
+        <tr><td><a class="fw-semibold text-decoration-none" href="{% url 'jobs:detail' item.job.pk %}">{{ item.job.title }}</a><div class="hf-meta">{{ item.job.company.name }}</div></td>
+          <td><span class="badge {% if item.assessment.level == 'high' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ item.assessment.level|title }} ({{ item.assessment.score }})</span></td>
+          <td class="small">{% for ind in item.assessment.indicators %}<div>{{ ind.label }} (+{{ ind.weight }})</div>{% endfor %}</td>
+          <td>{{ item.open_reports }}</td></tr>
+      {% empty %}<tr><td colspan="4">{% include "partials/empty_state.html" with icon="shield-check" title="No medium or high indicators" text="No published job triggered enough automated indicators." %}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+    <p class="hf-meta mt-2">To act on a job, use the Jobs page (hide or close) or wait for a candidate report. The scan covers the 300 newest published jobs.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Resume analyzer{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="hf-page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div><h1>Resume analyzer</h1>
+      <p class="text-muted mb-0">See how well your resume matches a job and what to improve. Your resume is only read, never changed.</p></div>
+    <a class="btn btn-outline-primary" href="{% url 'insights:analysis_list' %}"><i class="bi bi-clock-history"></i> Past analyses</a>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      {% if pdf_count == 0 %}
+        <div class="hf-card"><div class="hf-card-body">
+          {% include "partials/empty_state.html" with icon="file-earmark-pdf" title="Upload a PDF resume first" text="The analyzer reads PDF resumes. Upload one on the Resumes page." %}
+          <div class="text-center"><a class="btn btn-primary" href="{% url 'candidates:resumes' %}">Go to Resumes</a></div>
+        </div></div>
+      {% else %}
+      <div class="hf-card"><div class="hf-card-body">
+        <form method="post" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}
+          <button type="submit" class="btn btn-primary" data-loading-text="Analyzing your resume...">Analyze resume</button>
+        </form>
+      </div></div>
+      {% endif %}
+    </div>
+    <div class="col-lg-5">
+      <div class="hf-card mb-3"><div class="hf-card-header">How the score works</div><div class="hf-card-body small">
+        <p class="mb-2">The score (0-100) is simple arithmetic you can read on the report:</p>
+        <ul class="mb-2"><li><strong>60 points</strong>: the job's required skills found in your resume</li>
+          <li><strong>25 points</strong>: other skills and keywords from the job text</li>
+          <li><strong>15 points</strong>: resume structure (contact details, education, experience/projects, skills)</li></ul>
+        <p class="mb-0 text-muted">It is an estimate to help you improve. It does not guarantee that any employer's system will shortlist you.
+          Scanned (image-only) PDFs cannot be read because HireFlow has no OCR.</p>
+      </div></div>
+      {% if recent %}
+      <div class="hf-card"><div class="hf-card-header">Recent analyses</div><ul class="list-group list-group-flush">
+        {% for item in recent %}<li class="list-group-item d-flex justify-content-between"><a href="{% url 'insights:analysis_detail' item.pk %}">{{ item.job_title }}</a><span class="badge bg-primary">{{ item.score }}</span></li>{% endfor %}
+      </ul></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

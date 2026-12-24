@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Past analyses{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="hf-page-header d-flex justify-content-between align-items-center"><h1>Past analyses</h1>
+    <a class="btn btn-primary" href="{% url 'insights:analyzer' %}">New analysis</a></div>
+  <div class="hf-card"><div class="table-responsive"><table class="table hf-table table-hover">
+    <thead><tr><th>Job</th><th>Resume</th><th>Score</th><th>Date</th><th></th></tr></thead><tbody>
+    {% for item in items %}
+      <tr><td class="fw-semibold">{{ item.job_title }}</td><td>{{ item.resume.original_name }}</td>
+        <td><span class="badge bg-primary">{{ item.score }}</span></td><td>{{ item.created_at|date:"d M Y, H:i" }}</td>
+        <td class="text-end d-flex gap-1 justify-content-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'insights:analysis_detail' item.pk %}">View</a>
+          <form method="post" action="{% url 'insights:analysis_delete' item.pk %}" data-confirm="Delete this analysis?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit" data-no-loading><i class="bi bi-trash"></i></button></form></td></tr>
+    {% empty %}<tr><td colspan="5">{% include "partials/empty_state.html" with icon="file-earmark-bar-graph" title="No analyses yet" text="Analyze a resume against a job to see your report here." %}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+{% endblock %}

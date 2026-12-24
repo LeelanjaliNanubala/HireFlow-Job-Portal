@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Contact messages{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="hf-page-header d-flex justify-content-between align-items-center flex-wrap gap-2"><h1>Contact messages</h1>
+    <div class="btn-group"><a class="btn btn-sm {% if not show %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?">All</a>
+      <a class="btn btn-sm {% if show == 'open' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?show=open">Not handled</a></div></div>
+  {% include "admin_dashboard/_nav.html" %}
+  <p class="hf-meta">Messages sent from the Contact Us page. Only administrators can see them.</p>
+  {% for item in page_obj %}
+    <div class="hf-card mb-3"><div class="hf-card-body">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div><div class="fw-semibold">{{ item.subject }}</div><div class="hf-meta">{{ item.full_name }} &middot; <a href="mailto:{{ item.email }}">{{ item.email }}</a> &middot; {{ item.created_at|date:"d M Y, H:i" }}</div></div>
+        <form method="post" action="{% url 'analytics:admin_message_toggle' item.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn-sm {% if item.is_handled %}btn-outline-secondary{% else %}btn-success{% endif %}" type="submit" data-no-loading>{% if item.is_handled %}Mark as not handled{% else %}Mark as handled{% endif %}</button></form>
+      </div>
+      <p class="mt-2 mb-0" style="white-space: pre-line">{{ item.message }}</p>
+    </div></div>
+  {% empty %}<div class="hf-card">{% include "partials/empty_state.html" with icon="envelope" title="No messages" text="Contact form messages will appear here." %}</div>{% endfor %}
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

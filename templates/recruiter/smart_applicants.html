@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load hf_extras %}
+{% block title %}Smart view{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <a class="small text-decoration-none" href="{% url 'applications:applicants' job.pk %}">&larr; Standard applicant list</a>
+  <div class="hf-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div><h1>Smart view</h1><p class="text-muted mb-0">{{ job.title }} &middot; {{ total }} applicant{{ total|pluralize }}</p></div>
+  </div>
+
+  <div class="alert alert-info small">
+    <strong>How this works.</strong> Applicants are compared with this job's skills only. The score uses the <strong>required skills</strong> found in the candidate's
+    profile or PDF resume (optional skills add up to 10 bonus points and are never held against anyone). Names, photos, gender, age and location are not used.
+    It is a helper for sorting: <strong>you</strong> decide who to shortlist or reject. Skills outside HireFlow's skill list can only be matched from the candidate's profile skills.
+  </div>
+  {% if not info.required %}
+    <div class="alert alert-warning">This job has no <strong>required skills</strong> listed, so scores are 0. <a href="{% url 'jobs:edit' job.pk %}">Add required skills to the job</a> to use the Smart view.</div>
+  {% endif %}
+  {% if info.pending %}
+    <div class="alert alert-warning small">{{ info.pending }} resume{{ info.pending|pluralize }} not read yet. Refresh the page to read the next batch.</div>
+  {% endif %}
+
+  <form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-3"><label class="form-label small mb-1" for="q">Candidate name</label><input class="form-control" id="q" name="q" value="{{ q }}"></div>
+    <div class="col-md-2"><label class="form-label small mb-1" for="min_score">Minimum score</label><input class="form-control" id="min_score" name="min_score" type="number" min="0" max="100" value="{{ min_score }}"></div>
+    <div class="col-md-2"><label class="form-label small mb-1" for="status">Status</label>
+      <select class="form-select" id="status" name="status"><option value="">All</option>{% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small mb-1" for="sort">Sort by</label>
+      <select class="form-select" id="sort" name="sort">
+        <option value="score_desc" {% if sort == 'score_desc' %}selected{% endif %}>Highest skill match</option>
+        <option value="score_asc" {% if sort == 'score_asc' %}selected{% endif %}>Lowest skill match</option>
+        <option value="applied_desc" {% if sort == 'applied_desc' %}selected{% endif %}>Newest application</option>
+        <option value="applied_asc" {% if sort == 'applied_asc' %}selected{% endif %}>Oldest application</option>
+        <option value="name" {% if sort == 'name' %}selected{% endif %}>Name A-Z</option></select></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary" type="submit" data-no-loading>Apply</button></div>
+    <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="all_required" value="1" id="all_required" {% if all_required %}checked{% endif %}><label class="form-check-label small" for="all_required">Only candidates who have all required skills</label></div></div>
+  </form>
+
+  <div class="hf-card"><div class="table-responsive">
+    <table class="table hf-table table-hover align-middle">
+      <thead><tr><th>Candidate</th><th style="min-width:110px">Skill match</th>
+        {% for name in required_columns %}<th class="text-center">{{ name }}</th>{% endfor %}
+        {% if extra_required %}<th class="text-center">+{{ extra_required }} more</th>{% endif %}
+        <th style="min-width:260px">Why</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for row in page_obj %}
+        <tr>
+          <td class="fw-semibold">{{ row.candidate.user.full_name }}<div class="hf-meta">{{ row.application.applied_at|date:"d M Y" }}{% if row.experience is not None %} &middot; {{ row.experience }} yr exp (info only){% endif %}</div></td>
+          <td><div class="fw-bold">{{ row.score }}%</div>
+            <div class="progress" style="height:6px" role="progressbar" aria-valuenow="{{ row.score }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {% if row.score >= 70 %}bg-success{% elif row.score >= 40 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ row.score }}%"></div></div></td>
+          {% for item in row.detail|slice:":8" %}
+            <td class="text-center">{% if item.ok %}<i class="bi bi-check-circle-fill hf-skill-ok" title="{{ item.name }}: found in {{ item.source }}"></i>{% else %}<i class="bi bi-x-circle hf-skill-miss" title="{{ item.name }}: not found"></i>{% endif %}</td>
+          {% endfor %}
+          {% if extra_required %}<td class="text-center hf-meta">see Why</td>{% endif %}
+          <td class="small">{{ row.explanation }}</td>
+          <td><span class="badge hf-badge {{ row.application.status|status_class }}">{{ row.application.get_status_display }}</span></td>
+          <td class="text-end"><div class="d-flex gap-1 justify-content-end flex-wrap">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'applications:review' row.application.pk %}">Review</a>
+            {% if row.can_shortlist %}
+              <form method="post" action="{% url 'applications:update_status' row.application.pk %}" data-confirm="Shortlist {{ row.candidate.user.full_name }}? The candidate will be notified.">{% csrf_token %}
+                <input type="hidden" name="new_status" value="shortlisted"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-success" type="submit" data-no-loading>Shortlist</button></form>{% endif %}
+            {% if row.can_reject %}
+              <form method="post" action="{% url 'applications:update_status' row.application.pk %}" data-confirm="Reject {{ row.candidate.user.full_name }}? The candidate will be notified.">{% csrf_token %}
+                <input type="hidden" name="new_status" value="rejected"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-danger" type="submit" data-no-loading>Reject</button></form>{% endif %}
+          </div></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="12">{% include "partials/empty_state.html" with icon="people" title="No applicants match" text="Change the filters or wait for more applications." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

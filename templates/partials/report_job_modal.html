@@ -1,0 +1,14 @@
+<div class="modal fade" id="reportModal" tabindex="-1" aria-labelledby="reportModalLabel" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="{% url 'jobs:report' job.pk %}">{% csrf_token %}
+      <div class="modal-header"><h2 class="modal-title h5" id="reportModalLabel">Report this job</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <p class="small text-muted">Tell us if this job looks fake or unsafe. Never pay money to get a job. An administrator will review your report; nothing happens to the job automatically.</p>
+        {% include "partials/form_fields.html" with form=report_form %}
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger" data-loading-text="Sending...">Send report</button></div>
+    </form>
+  </div></div>
+</div>

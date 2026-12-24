@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Career preferences{% endblock %}
+{% block content %}
+<div class="container py-4"><div class="hf-form-card">
+  <div class="hf-page-header"><h1>Your career preferences</h1><p class="text-muted mb-0">Only what you enter here (plus your profile skills) is used for suggestions. You can change it any time.</p></div>
+  <div class="hf-card"><div class="hf-card-body">
+    <form method="post" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="mb-3"><label class="form-label">{{ form.interests.label }}</label>
+        <div class="row">{% for checkbox in form.interests %}
+          <div class="col-md-6"><div class="form-check">{{ checkbox.tag }}<label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label></div></div>{% endfor %}</div>
+        {% for error in form.interests.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+      {% for field in form %}{% if field.name != 'interests' %}
+        <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+      {% endif %}{% endfor %}
+      <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Save preferences</button><a class="btn btn-outline-secondary" href="{% url 'insights:career' %}">Cancel</a></div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}
